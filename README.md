@@ -24,6 +24,11 @@ API 默认监听 `127.0.0.1:19344`。接口文档在 `/api/docs`，机器可读�
 2. `GET /api/spec` 查看 CSV 列、参数和结果口径。`GET /api/datasets` 查找演示台账，或用 `POST /api/datasets` 提交带 `name`、`csv` 的 JSON。
 3. `POST /api/runs` 提交 `dataset_id`、`label` 和可选的 `settings`。响应包含运行 ID 及最终状态。`GET /api/runs/{id}` 返回业务指标、表格或失败原因。
 4. 负责人调用 `POST /api/runs/{id}/review`，提交 `decision`（`approved` 或 `rejected`）和 `note`。批准后可通过 `GET /api/runs/{id}/export/{table_key}` 下载业务表。表名和字段从运行结果取得。
+5. 接件概率单使用 `POST /api/pickup-orders` 提交全组工单、开工/接件时刻、约定概率和同罐残差；`POST /api/pickup-orders/{id}/measurements` 补录实测并自动重判，`POST /api/pickup-orders/{id}/receive` 核对接件。签发依据见 `GET /api/pickup-orders/{id}/basis`，CSV 导出见 `GET /api/pickup-orders/export`；导出只包含未接件、未暂停且仍达门槛的单。
+
+## 接件概率口径
+
+领域入口为 `src/domain/pickup.py`。同一配漆罐的残差作为共享经验情景，检查该罐所有未干件是否能在接件时刻前完成；各罐成功概率相乘。已补录工单按实际干透时刻判定，并把新残差加入同罐样本后重估其余未干件。概率跌破门槛时未接件单转为 `paused`，重新达标自动恢复为 `issued`；已接件单保留原单快照，不再因后续补录改变状态。服务层用进程锁和最新数据库状态串行化签发、补录与接件竞争。
 
 ## 代码与配置
 

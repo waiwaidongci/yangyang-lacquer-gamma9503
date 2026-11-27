@@ -9,6 +9,7 @@ from src.models.review import Review
 from src.models.run import Run
 from src.services.catalog import get_dataset
 from src.services.execution import calculate
+from src.services.pickup_orders import PICKUP_EXPORT_COLUMNS, exportable_rows
 from src.utils.time import utc_stamp
 
 
@@ -66,6 +67,12 @@ def export_table(session, run_id, key, actor):
     run, review = get_run(session, run_id, actor)
     if review is None or review.decision != Decision.APPROVED:
         raise HTTPException(409, '复核通过后可下载正式 CSV')
+    if key in {'pickup_orders', 'pickable_orders', 'pickup', 'receipt_orders', 'handover_orders'}:
+        return {
+            'key': key,
+            'columns': PICKUP_EXPORT_COLUMNS,
+            'rows': exportable_rows(session, actor),
+        }
     for table in run.result['tables']:
         if table['key'] == key:
             return table

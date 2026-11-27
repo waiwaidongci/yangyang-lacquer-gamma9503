@@ -1,4 +1,5 @@
 from fastapi import Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
@@ -13,3 +14,14 @@ def missing_data(_: Request, error: LookupError):
 
 def data_conflict(_: Request, error: IntegrityError):
     return JSONResponse({'detail': '该台账名称或记录已经存在，请刷新后检查'}, status_code=409)
+
+
+def pickup_conflict(_: Request, error: Exception):
+    detail = {'message': str(error)}
+    assessment = getattr(error, 'assessment', None)
+    if assessment is not None:
+        detail['assessment'] = assessment
+    row = getattr(error, 'row', None)
+    if row is not None:
+        detail['order'] = row
+    return JSONResponse({'detail': jsonable_encoder(detail)}, status_code=409)
